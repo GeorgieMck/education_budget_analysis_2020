@@ -1,0 +1,41 @@
+---
+title: "Untitled"
+format: html
+---
+
+
+```{r}
+library(tidyverse)
+library(ggplot2)
+library(plotly)
+Mortgage_payments <- read.csv("Metro_mortgage_payments2012-2026.csv")
+```
+
+# Question 1
+
+```{r}
+mortgage_payment <- Mortgage_payments |> filter(RegionName != "United States") |> separate(RegionName, into = c("City","State"), sep = ",") |> pivot_longer(cols = starts_with("X"), names_to = "Date", values_to = "Mortgage_payments")|> mutate(Date = str_remove(Date, "X"), Date = as.Date(paste0(Date, "-01"), format = "%Y.%m.%d"), Year = format(Date, "%Y"))
+```
+
+
+```{r}
+mortgage_payment2 <- mortgage_payment |> filter(Year == "2012" | Year == "2026")
+comp_12_26 <- ggplot(mortgage_payment2, aes(x = State, y = Mortgage_payments, fill = Year ))+ geom_col(position = "dodge")
+```
+
+** Description
+
+# Question 2
+
+
+```{r}
+mortgage_line <- mortgage_payment |> group_by(State, Date)|> summarize(av_mort_payment = mean(Mortgage_payments, na.rm = TRUE))
+av_mortgage_line <- ggplot(mortgage_line, aes(x = Date, y = av_mort_payment, color = State ))+ geom_line(linewidth = 0.3)
+ggplotly(av_mortgage_line)
+```
+
+
+
+```{r}
+
+```
