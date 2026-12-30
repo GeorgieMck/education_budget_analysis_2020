@@ -35,7 +35,74 @@ ggplotly(av_mortgage_line)
 ```
 
 
+# Question 3
 
 ```{r}
+gap_between_metros_max<- mortgage_payment |> group_by(Year) |> arrange(desc(Mortgage_payments)) |> slice(1) |> select(Year, City, Mortgage_payments) |> rename(Max_payment = Mortgage_payments)
+
+gap_between_metros_min <- mortgage_payment|> group_by(Year) |>arrange(Mortgage_payments) |> slice(1) |> select(Year, City, Mortgage_payments) |> rename(Min_payment = Mortgage_payments)
+
+comb_metro_gap <- gap_between_metros_max |> inner_join(gap_between_metros_min, by = "Year") |> mutate(gap = Max_payment - Min_payment)
+
+gap_between_year <- mortgage_payment |> group_by(Year) |> summarize(max_mortgage_payment = max(Mortgage_payments, na.rm = TRUE), min_mortgage_payment = min(Mortgage_payments, na.rm = TRUE), gap = max(Mortgage_payments, na.rm = TRUE) - min(Mortgage_payments, na.rm = TRUE))
+
+comb_year_metro_gap <- ggplot(comb_metro_gap, aes(x = Year, y = gap, fill = Year)) + geom_col() + labs(title = "Gap between the highest and lowest mortgage payments by year", x = "Year", y = "Gap in Mortgage Payments") + theme_minimal()
+
+```
+
+
+
+```{r}
+
+gap_between_metros_max_date<- mortgage_payment |> group_by(Date) |> arrange(desc(Mortgage_payments)) |> slice(1) |> select(Date, City, Mortgage_payments) |> rename(Max_payment = Mortgage_payments)
+
+gap_between_metros_min_date <- mortgage_payment|> group_by(Date) |>arrange(Mortgage_payments) |> slice(1) |> select(Date, City, Mortgage_payments) |> rename(Min_payment = Mortgage_payments)
+
+comb_metro_gap_date <- gap_between_metros_max_date |> inner_join(gap_between_metros_min_date, by = "Date") |> mutate(gap = Max_payment - Min_payment)
+
+comb_data_metro_gap <- ggplot(comb_metro_gap_date, aes(x = Date, y = gap)) + geom_line(color = "blue") + labs(title = "Gap between the highest and lowest mortgage payments by date", x = "Date", y = "Gap in Mortgage Payments") + theme_minimal()
+
+comb_data_metro_gap_Mm <- ggplot(comb_metro_gap_date, aes(x = Date)) + geom_line(aes(y= Max_payment, color = "pink")) + geom_line(aes(y= Min_payment, color = "green"))+labs(title = "Gap between the highest and lowest mortgage payments by date", x = "Date", y = "Gap in Mortgage Payments") + theme_minimal()
+
+ggplotly(comb_data_metro_gap)
+ggplotly(comb_data_metro_gap_Mm)
+```
+
+
+# Question 4
+
+
+```{r}
+Mort_percent_inc <- mortgage_payment |> filter(Year == "2012" | Year == "2026") |> group_by(State, Year) |> summarize(avg_payment = mean(Mortgage_payments, na.rm = TRUE))|> pivot_wider(names_from = Year, values_from = avg_payment) |> mutate(percent_increase = (`2026` - `2012`) / `2012` * 100)
+
+mort_percent_inc_city <- mortgage_payment|> filter(Year == "2012" | Year == "2026") |> group_by(City,State,  Year) |> summarize(avg_payment = mean(Mortgage_payments, na.rm = TRUE))|> pivot_wider(names_from = Year, values_from = avg_payment) |> mutate(percent_increase = (`2026` - `2012`) / `2012` * 100)
+
+Mort_percent_inc<- Mort_percent_inc |> filter(State != " DC", !is.na(State)) |>mutate(State = str_trim(State), State = state.name[match(State, state.abb)])
+mort_percent_inc_city<- mort_percent_inc_city |> filter(State != " DC", !is.na(State))  |>mutate(State = str_trim(State), State = state.name[match(State, state.abb)])
+
+US_States <- ne_states(country = "United States of America", returnclass = "sf")
+Us_States <- US_States |> left_join(Mort_percent_inc, by = c("name" = "State"))
+
+
+
+```
+
+
+```{r}
+
+
+city_coordinates <- mort_percent_inc_city |>
+  mutate(address = paste(City, State, "USA", sep = ", ")) |>
+  geocode(address = address, method = "osm")
+
+epsg_wgs84 <- 4326
+
+cities <- city_coordinates |>st_as_sf(coords = c("long", "lat")) |>st_set_crs(epsg_wgs84)
+```
+
+
+```{r}
+
+ggplot(Us_States) + geom_sf(aes(fill = percent_increase)) + geom_sf(data = cities,  aes(color = percent_increase, size = percent_increase))+ scale_color_gradient(low = "tan", high = "saddlebrown")+scale_size_continuous(range=c(0.20,2))+ scale_fill_viridis_c(option = "plasma", na.value = "grey50")+ coord_sf(xlim = c(-170, -55),ylim = c(17, 75),expand = FALSE)+ labs(title = "Percentage Increase in Average Mortgage Payments by State (2012-2026)", fill = " State Percentage Increase", color = "Metro Percentage Increase", size = "Metro Percentage Increase") + theme_minimal()
 
 ```
