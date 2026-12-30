@@ -8,6 +8,10 @@ format: html
 library(tidyverse)
 library(ggplot2)
 library(plotly)
+library(sf)
+library(maps)
+library(rnaturalearth)
+library(rnaturalearthhires)
 Mortgage_payments <- read.csv("Metro_mortgage_payments2012-2026.csv")
 ```
 
